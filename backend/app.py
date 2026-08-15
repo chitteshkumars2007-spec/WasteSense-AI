@@ -1902,39 +1902,23 @@ def internal_error(error):
 # ============================================================================
 
 if __name__ == '__main__':
+    port = int(os.environ.get("PORT", 5000))
+    debug_mode = os.environ.get("FLASK_ENV", "production") == "development"
+    
     print("=" * 70)
     print("WasteSense AI Flask Backend API")
     print("=" * 70)
     print("\nStarting server...")
-    print("  Host: 0.0.0.0")
-    print("  Port: 5000")
-    print("  Debug: True")
+    print(f"  Host: 0.0.0.0")
+    print(f"  Port: {port}")
+    print(f"  Debug: {debug_mode}")
     print("\nEndpoints:")
-    print("  GET  http://localhost:5000/api/health")
-    print("  POST http://localhost:5000/api/predict")
-    print("  GET  http://localhost:5000/api/analytics")
-    print("  POST http://localhost:5000/api/upload-csv")
-    print("  POST http://localhost:5000/api/dataset/confirm")
-    print("\nExample prediction request:")
-    print("""
-curl -X POST http://localhost:5000/api/predict \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "Meal": "Lunch",
-    "Canteen_Section": "A",
-    "Food_Category": "Vegetables",
-    "Day_of_Week": "Monday",
-    "Month": "July",
-    "Weekend_or_Weekday": "Weekday",
-    "Unit_Price_per_kg": 3.5
-  }'
-    """)
-    print("\nExample CSV upload:")
-    print("""
-curl -X POST http://localhost:5000/api/upload-csv \\
-  -F "file=@dataset/food_waste.csv"
-    """)
+    print(f"  GET  http://localhost:{port}/api/health")
+    print(f"  POST http://localhost:{port}/api/predict")
+    print(f"  GET  http://localhost:{port}/api/analytics")
+    print(f"  POST http://localhost:{port}/api/upload-csv")
+    print(f"  POST http://localhost:{port}/api/dataset/confirm")
     print("\n" + "=" * 70)
     
     # Start the Flask development server
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=port, debug=debug_mode)

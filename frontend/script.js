@@ -5,7 +5,7 @@
 
 // ==================== CONFIGURATION ====================
 
-const API_BASE_URL = 'http://127.0.0.1:5000';
+const API_BASE_URL = window.location.origin;
 const API_PREDICT_ENDPOINT = `${API_BASE_URL}/api/predict`;
 const API_ANALYTICS_ENDPOINT = `${API_BASE_URL}/api/analytics`;
 const STORAGE_KEY = 'wastesense_history';
@@ -479,197 +479,225 @@ function showAnalyticsError() {
  * Initialize all charts on page load
  */
 function initializeCharts() {
-    // Provide fallback data in case API fails
-    if (!MEAL_CHART_DATA) {
-        MEAL_CHART_DATA = {
-            labels: ['Breakfast', 'Lunch', 'Dinner', 'Snack'],
-            data: [2.12, 2.67, 2.84, 1.95]
-        };
+    // Destroy existing charts before creating new ones to prevent "canvas already in use" errors
+    if (mealChart) {
+        mealChart.destroy();
+        mealChart = null;
+    }
+    if (categoryChart) {
+        categoryChart.destroy();
+        categoryChart = null;
+    }
+    if (sectionChart) {
+        sectionChart.destroy();
+        sectionChart = null;
+    }
+    if (distributionChart) {
+        distributionChart.destroy();
+        distributionChart = null;
+    }
+    if (trendChart) {
+        trendChart.destroy();
+        trendChart = null;
     }
     
-    if (!CATEGORY_CHART_DATA) {
-        CATEGORY_CHART_DATA = {
-            labels: ['Vegetables', 'Rice', 'Soup', 'Meat', 'Bread', 'Fruits'],
-            data: [2.3, 2.6, 2.1, 3.2, 1.8, 2.4]
-        };
-    }
+    // ONLY initialize charts if real data is available
+    // DO NOT use fallback/fake data for production
     
-    if (!SECTION_CHART_DATA) {
-        SECTION_CHART_DATA = {
-            labels: ['Section A', 'Section B', 'Section C', 'Section D'],
-            data: [2.4, 2.5, 2.45, 2.35]
-        };
-    }
-    
-    if (!DISTRIBUTION_CHART_DATA) {
-        DISTRIBUTION_CHART_DATA = {
-            labels: ['LOW', 'MODERATE', 'HIGH'],
-            data: [867, 867, 866]
-        };
-    }
-    
-    // Chart 1: Average Waste by Meal
-    const mealCtx = document.getElementById('mealChart');
-    if (mealCtx) {
-        mealChart = new Chart(mealCtx.getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: MEAL_CHART_DATA.labels,
-                datasets: [{
-                    label: 'Average Waste (kg)',
-                    data: MEAL_CHART_DATA.data,
-                    backgroundColor: [
-                        'rgba(33, 150, 243, 0.8)',
-                        'rgba(76, 175, 80, 0.8)',
-                        'rgba(255, 152, 0, 0.8)',
-                        'rgba(244, 67, 54, 0.8)'
-                    ],
-                    borderColor: [
-                        'rgb(33, 150, 243)',
-                        'rgb(76, 175, 80)',
-                        'rgb(255, 152, 0)',
-                        'rgb(244, 67, 54)'
-                    ],
-                    borderWidth: 2,
-                    borderRadius: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: 'bottom'
-                    }
+    // Chart 1: Average Waste by Meal (only if data exists)
+    if (MEAL_CHART_DATA && MEAL_CHART_DATA.labels && MEAL_CHART_DATA.data) {
+        const mealCtx = document.getElementById('mealChart');
+        if (mealCtx) {
+            mealChart = new Chart(mealCtx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: MEAL_CHART_DATA.labels,
+                    datasets: [{
+                        label: 'Average Waste (kg)',
+                        data: MEAL_CHART_DATA.data,
+                        backgroundColor: [
+                            'rgba(33, 150, 243, 0.8)',
+                            'rgba(76, 175, 80, 0.8)',
+                            'rgba(255, 152, 0, 0.8)',
+                            'rgba(244, 67, 54, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgb(33, 150, 243)',
+                            'rgb(76, 175, 80)',
+                            'rgb(255, 152, 0)',
+                            'rgb(244, 67, 54)'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
                 },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) {
-                                return value + ' kg';
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ' kg';
+                                }
                             }
                         }
                     }
                 }
-            }
-        });
+            });
+        }
+    } else {
+        // Hide meal chart if no data
+        const mealContainer = document.querySelector('.chart-container:has(#mealChart)');
+        if (mealContainer) {
+            mealContainer.style.display = 'none';
+        }
     }
 
-    // Chart 2: Average Waste by Food Category
-    const categoryCtx = document.getElementById('categoryChart');
-    if (categoryCtx) {
-        categoryChart = new Chart(categoryCtx.getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: CATEGORY_CHART_DATA.labels,
-                datasets: [{
-                    label: 'Average Waste (kg)',
-                    data: CATEGORY_CHART_DATA.data,
-                    backgroundColor: 'rgba(76, 175, 80, 0.8)',
-                    borderColor: 'rgb(76, 175, 80)',
-                    borderWidth: 2,
-                    borderRadius: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: 'bottom'
-                    }
+    // Chart 2: Average Waste by Food Category (only if data exists)
+    if (CATEGORY_CHART_DATA && CATEGORY_CHART_DATA.labels && CATEGORY_CHART_DATA.data) {
+        const categoryCtx = document.getElementById('categoryChart');
+        if (categoryCtx) {
+            categoryChart = new Chart(categoryCtx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: CATEGORY_CHART_DATA.labels,
+                    datasets: [{
+                        label: 'Average Waste (kg)',
+                        data: CATEGORY_CHART_DATA.data,
+                        backgroundColor: 'rgba(76, 175, 80, 0.8)',
+                        borderColor: 'rgb(76, 175, 80)',
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
                 },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) {
-                                return value + ' kg';
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ' kg';
+                                }
                             }
                         }
                     }
                 }
-            }
-        });
+            });
+        }
+    } else {
+        // Hide category chart if no data
+        const categoryContainer = document.querySelector('.chart-container:has(#categoryChart)');
+        if (categoryContainer) {
+            categoryContainer.style.display = 'none';
+        }
     }
 
-    // Chart 3: Average Waste by Canteen Section
-    const sectionCtx = document.getElementById('sectionChart');
-    if (sectionCtx) {
-        sectionChart = new Chart(sectionCtx.getContext('2d'), {
-            type: 'radar',
-            data: {
-                labels: SECTION_CHART_DATA.labels,
-                datasets: [{
-                    label: 'Average Waste (kg)',
-                    data: SECTION_CHART_DATA.data,
-                    borderColor: 'rgb(33, 150, 243)',
-                    backgroundColor: 'rgba(33, 150, 243, 0.2)',
-                    borderWidth: 2,
-                    pointBackgroundColor: 'rgb(33, 150, 243)',
-                    pointBorderColor: '#fff',
-                    pointBorderWidth: 2
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: 'bottom'
-                    }
+    // Chart 3: Average Waste by Canteen Section (only if data exists)
+    if (SECTION_CHART_DATA && SECTION_CHART_DATA.labels && SECTION_CHART_DATA.data) {
+        const sectionCtx = document.getElementById('sectionChart');
+        if (sectionCtx) {
+            sectionChart = new Chart(sectionCtx.getContext('2d'), {
+                type: 'radar',
+                data: {
+                    labels: SECTION_CHART_DATA.labels,
+                    datasets: [{
+                        label: 'Average Waste (kg)',
+                        data: SECTION_CHART_DATA.data,
+                        borderColor: 'rgb(33, 150, 243)',
+                        backgroundColor: 'rgba(33, 150, 243, 0.2)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgb(33, 150, 243)',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }]
                 },
-                scales: {
-                    r: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) {
-                                return value + ' kg';
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ' kg';
+                                }
                             }
                         }
                     }
                 }
-            }
-        });
+            });
+        }
+    } else {
+        // Hide section chart if no data
+        const sectionContainer = document.querySelector('.chart-container:has(#sectionChart)');
+        if (sectionContainer) {
+            sectionContainer.style.display = 'none';
+        }
     }
 
-    // Chart 4: Waste Level Distribution (Pie Chart)
-    const distributionCtx = document.getElementById('distributionChart');
-    if (distributionCtx) {
-        distributionChart = new Chart(distributionCtx.getContext('2d'), {
-            type: 'doughnut',
-            data: {
-                labels: DISTRIBUTION_CHART_DATA.labels,
-                datasets: [{
-                    data: DISTRIBUTION_CHART_DATA.data,
-                    backgroundColor: [
-                        'rgba(76, 175, 80, 0.8)',
-                        'rgba(255, 152, 0, 0.8)',
-                        'rgba(244, 67, 54, 0.8)'
-                    ],
-                    borderColor: [
-                        'rgb(76, 175, 80)',
-                        'rgb(255, 152, 0)',
-                        'rgb(244, 67, 54)'
-                    ],
-                    borderWidth: 2
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: 'bottom'
+    // Chart 4: Waste Level Distribution (only if data exists)
+    if (DISTRIBUTION_CHART_DATA && DISTRIBUTION_CHART_DATA.labels && DISTRIBUTION_CHART_DATA.data) {
+        const distributionCtx = document.getElementById('distributionChart');
+        if (distributionCtx) {
+            distributionChart = new Chart(distributionCtx.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: DISTRIBUTION_CHART_DATA.labels,
+                    datasets: [{
+                        data: DISTRIBUTION_CHART_DATA.data,
+                        backgroundColor: [
+                            'rgba(76, 175, 80, 0.8)',
+                            'rgba(255, 152, 0, 0.8)',
+                            'rgba(244, 67, 54, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgb(76, 175, 80)',
+                            'rgb(255, 152, 0)',
+                            'rgb(244, 67, 54)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
                     }
                 }
-            }
-        });
+            });
+        }
+    } else {
+        // Hide distribution chart if no data
+        const distributionContainer = document.querySelector('.chart-container:has(#distributionChart)');
+        if (distributionContainer) {
+            distributionContainer.style.display = 'none';
+        }
     }
 
     setupTrendToggle();
@@ -1520,8 +1548,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Hide loading indicator
     hideAnalyticsLoading();
     
-    // Initialize charts (with real or fallback data)
-    initializeCharts();
+    // Initialize charts ONLY if real data was loaded
+    if (analyticsLoaded) {
+        initializeCharts();
+    } else {
+        console.warn('⚠ Analytics data not available, charts will not be initialized');
+    }
     
     // Initialize form handling
     initializeFormHandler();
@@ -1545,12 +1577,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     displayHistory();
     
     console.log('✅ WasteSense AI Frontend initialized');
-    console.log('API Endpoint:', API_PREDICT_ENDPOINT);
+    console.log('API Base URL:', API_BASE_URL);
+    console.log('API Predict Endpoint:', API_PREDICT_ENDPOINT);
     console.log('Analytics Endpoint:', API_ANALYTICS_ENDPOINT);
     if (analyticsLoaded) {
-        console.log('✓ Real analytics data loaded');
+        console.log('✓ Real analytics data loaded and charts initialized');
     } else {
-        console.log('⚠ Using fallback placeholder data');
+        console.log('⚠ Analytics data unavailable - charts were not initialized');
     }
     
     // Add Escape key support to close prediction results
@@ -2199,7 +2232,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
     
     // Initialize history from localStorage
-    loadHistory();
+    displayHistory();
     
     // Initialize navigation
     initializeNavigation();
