@@ -1,0 +1,34 @@
+{
+  "input_features": [
+    "Meal",
+    "Canteen_Section",
+    "Food_Category",
+    "Day_of_Week",
+    "Month",
+    "Weekend_or_Weekday",
+    "Unit_Price_per_kg"
+  ],
+  "categorical_features": [
+    "Meal",
+    "Canteen_Section",
+    "Food_Category",
+    "Day_of_Week",
+    "Month",
+    "Weekend_or_Weekday"
+  ],
+  "numerical_features": [
+    "Unit_Price_per_kg"
+  ],
+  "target_classes": [
+    "HIGH",
+    "LOW",
+    "MODERATE"
+  ],
+  "model_type": "Logistic Regression",
+  "model_performance": {
+    "accuracy": 0.35384615384615387,
+    "precision": 0.3546910596054018,
+    "recall": 0.35384615384615387,
+    "f1_score": 0.35389561818914983
+  }
+}

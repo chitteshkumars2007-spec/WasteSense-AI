@@ -1,0 +1,45 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+ENV/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment variables
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Test and log artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.log
+
+# Local notebooks / temp files
+*.tmp
+*.bak
+
+# Local test outputs
+test_results*.txt
+audit_results.txt
+
+insights_test_results.txt

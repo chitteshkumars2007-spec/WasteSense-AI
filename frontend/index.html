@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WasteSense AI - Food Waste Analysis & Classification System</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- ==================== HEADER/NAVIGATION ==================== -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <h1>🍱 WasteSense AI</h1>
+                <p class="subtitle">Food Waste Analysis & Classification System</p>
+            </div>
+            <nav class="navigation">
+                <button class="nav-btn" data-scroll="dashboard">Dashboard</button>
+                <button class="nav-btn" data-scroll="analytics">Analytics</button>
+                <button class="nav-btn" data-scroll="predict">Analyze Waste</button>
+                <button class="nav-btn" data-scroll="history">History</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="main-content">
+        
+        <!-- ==================== DASHBOARD SECTION ==================== -->
+        <section id="dashboard" class="section dashboard-section">
+            <div class="container">
+                <h2 class="section-title">Dashboard Overview</h2>
+                
+                <!-- Dataset Info Bar -->
+                <div id="datasetInfoBar" class="dataset-info-bar">
+                    <div class="dataset-info-content">
+                        <span id="datasetStatusIcon" class="dataset-status-icon">🔵</span>
+                        <div class="dataset-info-details">
+                            <strong id="datasetStatus">Using default dataset</strong><br>
+                            <small id="datasetFilename">food_waste.csv</small> • 
+                            <small id="datasetRows">2,600 rows</small>
+                        </div>
+                    </div>
+                    <button id="resetDatasetBtn" class="btn btn-secondary btn-sm" style="display: none;">
+                        ↩ Reset to Default Dataset
+                    </button>
+                </div>
+                
+                <div class="cards-grid">
+                    <!-- Card 1: Total Records -->
+                    <div class="summary-card">
+                        <div class="card-icon">📊</div>
+                        <div class="card-content">
+                            <h3>Total Records</h3>
+                            <p class="card-value" id="total-records">2,600</p>
+                            <p class="card-label">Records in dataset</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Average Waste -->
+                    <div class="summary-card">
+                        <div class="card-icon">⚖️</div>
+                        <div class="card-content">
+                            <h3>Average Waste</h3>
+                            <p class="card-value" id="avg-waste">2.45 kg</p>
+                            <p class="card-label">Per record</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Total Cost Loss -->
+                    <div class="summary-card">
+                        <div class="card-icon">💰</div>
+                        <div class="card-content">
+                            <h3>Total Cost Loss</h3>
+                            <p class="card-value" id="cost-loss">₹6,357</p>
+                            <p class="card-label">Due to waste</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 4: High Waste Records -->
+                    <div class="summary-card">
+                        <div class="card-icon">⚠️</div>
+                        <div class="card-content">
+                            <h3>High Waste Records</h3>
+                            <p class="card-value" id="high-waste">867</p>
+                            <p class="card-label">~33% of records</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- ML Analysis Card -->
+                <div id="mlStatusCard" class="ml-status-card" style="display: none;">
+                    <div class="ml-status-content">
+                        <div class="ml-status-header">
+                            <span id="mlStatusIcon" class="ml-status-icon">🟢</span>
+                            <div class="ml-status-text">
+                                <strong id="mlStatusTitle">ML Prediction Available</strong>
+                                <p id="mlStatusMessage">This dataset contains the required features for WasteSense classification.</p>
+                            </div>
+                        </div>
+                        
+                        <div id="mlMissingFeatures" style="display: none;">
+                            <strong>Missing Features:</strong>
+                            <ul id="mlMissingList" style="margin: 10px 0; padding-left: 20px;"></ul>
+                        </div>
+                        
+                        <button id="mlAnalyzeBtn" class="btn btn-primary" style="margin-top: 15px; display: none;">
+                            Analyze Waste
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== KEY INSIGHTS SECTION ==================== -->
+        <section id="insights-section" class="section insights-section">
+            <div class="container">
+                <h2>🔎 Key Insights</h2>
+                <p class="section-subtitle">Data-driven observations from your dataset</p>
+                
+                <!-- Insights Container -->
+                <div id="insightsContainer" class="insights-container">
+                    <div class="loading-spinner">
+                        <p>Analyzing dataset...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== CSV UPLOAD SECTION ==================== -->
+        <section id="upload" class="section upload-section">
+            <div class="container">
+                <h2 class="section-title">📁 Upload Food Waste Dataset</h2>
+                
+                <!-- Upload Area -->
+                <div class="upload-container">
+                    <div class="upload-box" id="uploadBox">
+                        <div class="upload-icon">📤</div>
+                        <h3>Drag & Drop Your CSV File</h3>
+                        <p class="upload-text">or click to browse</p>
+                        <input 
+                            type="file" 
+                            id="csvFileInput" 
+                            accept=".csv" 
+                            style="display: none;"
+                        >
+                        <button type="button" class="btn btn-primary" id="browseBtn" onclick="document.getElementById('csvFileInput').click()">
+                            Choose File
+                        </button>
+                        <p class="upload-note">Accepted format: .csv | Max size: 50 MB</p>
+                    </div>
+                    
+                    <!-- File Info -->
+                    <div id="fileInfoBox" class="file-info-box" style="display: none;">
+                        <div class="file-info">
+                            <div class="file-icon">📄</div>
+                            <div class="file-details">
+                                <p class="file-name" id="selectedFileName">filename.csv</p>
+                                <p class="file-size" id="selectedFileSize">File size: 0 KB</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="uploadBtn">
+                            Upload & Detect
+                        </button>
+                    </div>
+                    
+                    <!-- Success State -->
+                    <div id="uploadSuccessBox" class="upload-success" style="display: none;">
+                        <div class="success-icon">✅</div>
+                        <p id="uploadSuccessMessage">File uploaded successfully!</p>
+                        <small id="uploadSuccessDetails">Processing data...</small>
+                    </div>
+                    
+                    <!-- Loading State -->
+                    <div id="uploadLoadingBox" class="upload-loading" style="display: none;">
+                        <div class="spinner"></div>
+                        <p>Processing your CSV file...</p>
+                    </div>
+                    
+                    <!-- Error State -->
+                    <div id="uploadErrorBox" class="upload-error" style="display: none;">
+                        <div class="error-icon">❌</div>
+                        <p id="uploadErrorMessage">An error occurred</p>
+                        <button type="button" class="btn btn-secondary" onclick="resetUpload()">Try Again</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== DETECTED SCHEMA SECTION ==================== -->
+        <section id="schema" class="section schema-section" style="display: none;">
+            <div class="container">
+                <h2 class="section-title">🔍 Detected Dataset Structure</h2>
+                
+                <!-- Schema Preview -->
+                <div class="schema-container">
+                    <div class="dataset-info">
+                        <h3>Dataset Information</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Filename:</label>
+                                <span id="schemaFilename">-</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Rows:</label>
+                                <span id="schemaRows">-</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Columns:</label>
+                                <span id="schemaColumns">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column Detection Results -->
+                    <h3 class="schema-subheading">Detected Columns</h3>
+                    <div class="detected-columns-grid" id="detectedColumnsGrid">
+                        <!-- Will be populated by JavaScript -->
+                    </div>
+
+                    <!-- Column Mapping Form -->
+                    <h3 class="schema-subheading">Confirm Column Mapping</h3>
+                    <form id="columnMappingForm" class="column-mapping-form">
+                        <div id="mappingFieldsContainer">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                        <div class="mapping-actions">
+                            <button type="button" class="btn btn-secondary" onclick="goBackToUpload()">
+                                Back to Upload
+                            </button>
+                            <button type="submit" class="btn btn-primary" id="confirmMappingBtn" disabled>
+                                Confirm Dataset Mapping
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Data Preview -->
+                    <h3 class="schema-subheading">Data Preview (First 5 Rows)</h3>
+                    <div class="preview-table-container">
+                        <table id="previewTable" class="preview-table">
+                            <thead id="previewTableHead">
+                            </thead>
+                            <tbody id="previewTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ANALYTICS SECTION ==================== -->
+        <section id="analytics" class="section analytics-section">
+            <div class="container">
+                <h2 class="section-title">Waste Analysis Charts</h2>
+                <div class="charts-grid">
+                    <!-- Chart 1: Average Waste by Meal -->
+                    <div class="chart-container">
+                        <h3>Average Waste by Meal</h3>
+                        <canvas id="mealChart"></canvas>
+                    </div>
+
+                    <!-- Chart 2: Average Waste by Food Category -->
+                    <div class="chart-container">
+                        <h3>Average Waste by Food Category</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+
+                    <!-- Chart 3: Average Waste by Canteen Section -->
+                    <div class="chart-container">
+                        <h3>Average Waste by Canteen Section</h3>
+                        <canvas id="sectionChart"></canvas>
+                    </div>
+
+                    <!-- Chart 4: Waste Distribution -->
+                    <div class="chart-container">
+                        <h3>Waste Level Distribution</h3>
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+
+                    <!-- Chart 5: Waste Trend Over Time -->
+                    <div class="chart-container trend-chart-container">
+                        <div class="trend-header">
+                            <h3 id="trendChartTitle">📈 Average Waste Over Time</h3>
+                            <div class="trend-toggle" role="tablist" aria-label="Trend metric selector">
+                                <button class="trend-toggle-btn active" type="button" data-trend-mode="average">Average Waste</button>
+                                <button class="trend-toggle-btn" type="button" data-trend-mode="total">Total Waste</button>
+                            </div>
+                        </div>
+                        <canvas id="trendChart"></canvas>
+                        <div class="trend-meta">
+                            <div class="trend-source">Source: University Canteen Food Waste Dataset</div>
+                            <div id="trendRecordsLabel" class="trend-records">Records analyzed: 0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PREDICTION SECTION ==================== -->
+        <section id="predict" class="section predict-section">
+            <div class="container">
+                <h2 class="section-title">Analyze Waste</h2>
+                <div class="predict-container">
+                    <!-- Dataset Context Message -->
+                    <div id="datasetContextMessage" class="dataset-context-message">
+                        🤖 Prediction using the WasteSense ML model.
+                    </div>
+                    
+                    <!-- Incompatible Dataset Message -->
+                    <div id="incompatibleDatasetMessage" class="incompatible-message" style="display: none;">
+                        <h3>📊 Analytics Only</h3>
+                        <p>This dataset does not contain the required features for ML classification.</p>
+                        <p><strong>Missing Features:</strong></p>
+                        <ul id="missingFeaturesList"></ul>
+                        <p>Please upload a dataset with these features or use the default dataset to enable ML predictions.</p>
+                    </div>
+                    
+                    <!-- Form -->
+                    <div class="form-container" id="predictionFormContainer">
+                        <h3>Enter Food Waste Details</h3>
+                        <form id="predictionForm" class="prediction-form">
+                            <!-- Date Input -->
+                            <div class="form-row">
+                                <div class="form-group full-width">
+                                    <label for="date">Date of Waste Record *</label>
+                                    <input type="date" id="date" name="date" required aria-label="Date of waste record">
+                                    <small class="form-hint">Automatically fills day, month, and weekday information</small>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <!-- Meal -->
+                                <div class="form-group">
+                                    <label for="meal">Meal *</label>
+                                    <select id="meal" name="meal" required aria-label="Meal type">
+                                        <option value="">-- Select Meal --</option>
+                                        <option value="Breakfast">Breakfast</option>
+                                        <option value="Lunch">Lunch</option>
+                                        <option value="Dinner">Dinner</option>
+                                        <option value="Snack">Snack</option>
+                                    </select>
+                                </div>
+
+                                <!-- Canteen Section -->
+                                <div class="form-group">
+                                    <label for="section">Canteen Section *</label>
+                                    <select id="section" name="canteen_section" required aria-label="Canteen section">
+                                        <option value="">-- Select Section --</option>
+                                        <option value="A">Section A</option>
+                                        <option value="B">Section B</option>
+                                        <option value="C">Section C</option>
+                                        <option value="D">Section D</option>
+                                    </select>
+                                </div>
+
+                                <!-- Food Category -->
+                                <div class="form-group">
+                                    <label for="category">Food Category *</label>
+                                    <select id="category" name="food_category" required aria-label="Food category">
+                                        <option value="">-- Select Category --</option>
+                                        <option value="Vegetables">Vegetables</option>
+                                        <option value="Rice">Rice</option>
+                                        <option value="Soup">Soup</option>
+                                        <option value="Meat">Meat</option>
+                                        <option value="Bread">Bread</option>
+                                        <option value="Fruits">Fruits</option>
+                                    </select>
+                                </div>
+
+                                <!-- Day of Week -->
+                                <div class="form-group">
+                                    <label for="day">Day of Week *</label>
+                                    <select id="day" name="day_of_week" required aria-label="Day of week">
+                                        <option value="">-- Select Day --</option>
+                                        <option value="Monday">Monday</option>
+                                        <option value="Tuesday">Tuesday</option>
+                                        <option value="Wednesday">Wednesday</option>
+                                        <option value="Thursday">Thursday</option>
+                                        <option value="Friday">Friday</option>
+                                        <option value="Saturday">Saturday</option>
+                                        <option value="Sunday">Sunday</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <!-- Month -->
+                                <div class="form-group">
+                                    <label for="month">Month *</label>
+                                    <select id="month" name="month" required aria-label="Month">
+                                        <option value="">-- Select Month --</option>
+                                        <option value="January">January</option>
+                                        <option value="February">February</option>
+                                        <option value="March">March</option>
+                                        <option value="April">April</option>
+                                        <option value="May">May</option>
+                                        <option value="June">June</option>
+                                        <option value="July">July</option>
+                                        <option value="August">August</option>
+                                        <option value="September">September</option>
+                                        <option value="October">October</option>
+                                        <option value="November">November</option>
+                                        <option value="December">December</option>
+                                    </select>
+                                </div>
+
+                                <!-- Weekend or Weekday -->
+                                <div class="form-group">
+                                    <label for="weekend">Day Type *</label>
+                                    <select id="weekend" name="weekend_or_weekday" required aria-label="Day type (weekday or weekend)">
+                                        <option value="">-- Select Type --</option>
+                                        <option value="Weekday">Weekday</option>
+                                        <option value="Weekend">Weekend</option>
+                                    </select>
+                                </div>
+
+                                <!-- Unit Price per kg -->
+                                <div class="form-group">
+                                    <label for="price">Unit Price per kg (₹) *</label>
+                                    <input type="number" id="price" name="unit_price_per_kg" 
+                                           min="0" step="0.1" placeholder="e.g., 3.5" required aria-label="Unit price per kilogram in rupees">
+                                </div>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <button type="submit" class="btn btn-primary btn-large" id="submitBtn">
+                                <span class="btn-icon">🔍</span> <span id="submitBtnText">ANALYZE WASTE</span>
+                            </button>
+
+                            <!-- Error Message -->
+                            <div id="formError" class="form-error" style="display: none;"></div>
+                        </form>
+                    </div>
+
+                    <!-- Prediction Result -->
+                    <div class="result-container">
+                        <div id="resultCard" class="result-card result-hidden">
+                            <div class="result-header">
+                                <h3>Prediction Result</h3>
+                                <span class="result-close" onclick="closePrediction()">×</span>
+                            </div>
+                            <div class="result-body">
+                                <div class="result-row">
+                                    <span class="result-label">Waste Level:</span>
+                                    <span id="resultPrediction" class="result-value"></span>
+                                </div>
+                                <div class="result-row">
+                                    <span class="result-label">Confidence:</span>
+                                    <span id="resultConfidence" class="result-value"></span>
+                                </div>
+                                <div class="result-row">
+                                    <span class="result-label">Timestamp:</span>
+                                    <span id="resultTime" class="result-value"></span>
+                                </div>
+                            </div>
+                            <div class="confidence-bar">
+                                <div id="confidenceFill" class="confidence-fill"></div>
+                            </div>
+                            
+                            <!-- Explainability Section -->
+                            <div id="explainabilitySection" class="explainability-section" style="display: none;">
+                                <!-- Key Factors -->
+                                <div class="explanation-part">
+                                    <h4>🔍 Why This Prediction?</h4>
+                                    <div id="keyFactorsContainer" class="key-factors">
+                                        <!-- Populated by JavaScript -->
+                                    </div>
+                                </div>
+                                
+                                <!-- Historical Insight -->
+                                <div class="explanation-part">
+                                    <h4>💡 Historical Insight</h4>
+                                    <p id="explanationText" class="explanation-text"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Loading Indicator -->
+                        <div id="loadingIndicator" class="loading-indicator" style="display: none;">
+                            <div class="spinner"></div>
+                            <p>Analyzing waste levels...</p>
+                        </div>
+
+                        <!-- Error Indicator -->
+                        <div id="errorMessage" class="error-message" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== HISTORY SECTION ==================== -->
+        <section id="history" class="section history-section">
+            <div class="container">
+                <h2 class="section-title">Prediction History</h2>
+                
+                <!-- History Statistics -->
+                <div class="history-stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Predictions</div>
+                        <div class="stat-value" id="statTotalPredictions">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">High Waste Predictions</div>
+                        <div class="stat-value" id="statHighWaste">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Average Confidence</div>
+                        <div class="stat-value" id="statAvgConfidence">--</div>
+                    </div>
+                </div>
+                
+                <div class="history-controls">
+                    <button id="clearHistoryBtn" class="btn btn-secondary" onclick="clearHistory()">
+                        🗑️ Clear History
+                    </button>
+                </div>
+
+                <!-- History Table -->
+                <div id="historyContainer" class="history-container">
+                    <div id="emptyHistoryState" class="empty-state">
+                        <p>📭 No predictions yet. Analyze waste to see history here.</p>
+                    </div>
+                    <table id="historyTable" class="history-table" style="display: none;">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Dataset</th>
+                                <th>Meal</th>
+                                <th>Category</th>
+                                <th>Section</th>
+                                <th>Prediction</th>
+                                <th>Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 WasteSense AI - Food Waste Management System</p>
+            <p class="footer-text">Powered by Machine Learning | API: http://127.0.0.1:5000</p>
+        </div>
+    </footer>
+
+    <!-- ==================== SCRIPT ==================== -->
+    <script src="script.js"></script>
+</body>
+</html>
